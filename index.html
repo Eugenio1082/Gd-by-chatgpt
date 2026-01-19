@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mini Geometry Dash</title>
+<style>
+  body {
+    margin: 0;
+    background: #0b0b0b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+
+  canvas {
+    background: #111;
+    border: 3px solid #00ffff;
+  }
+
+  #text {
+    position: absolute;
+    top: 20px;
+    color: white;
+    font-family: Arial;
+    font-size: 18px;
+  }
+</style>
+</head>
+<body>
+
+<div id="text">Tap / Espacio para saltar</div>
+<canvas id="game" width="800" height="250"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = {
+  x: 80,
+  y: 170,
+  size: 25,
+  vy: 0,
+  onGround: true
+};
+
+let gravity = 0.6;
+let jumpForce = -10;
+let speed = 4;
+
+let spikes = [];
+let frame = 0;
+
+function reset() {
+  player.y = 170;
+  player.vy = 0;
+  spikes = [];
+  frame = 0;
+}
+
+function jump() {
+  if (player.onGround) {
+    player.vy = jumpForce;
+    player.onGround = false;
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") jump();
+});
+document.addEventListener("mousedown", jump);
+document.addEventListener("touchstart", jump);
+
+function spawnSpike() {
+  spikes.push({
+    x: canvas.width,
+    y: 195,
+    w: 25,
+    h: 25
+  });
+}
+
+function update() {
+  frame++;
+
+  // Player physics
+  player.vy += gravity;
+  player.y += player.vy;
+
+  if (player.y >= 170) {
+    player.y = 170;
+    player.vy = 0;
+    player.onGround = true;
+  }
+
+  // Spikes
+  if (frame % 90 === 0) spawnSpike();
+
+  for (let i = 0; i < spikes.length; i++) {
+    spikes[i].x -= speed;
+
+    // Collision
+    if (
+      player.x < spikes[i].x + spikes[i].w &&
+      player.x + player.size > spikes[i].x &&
+      player.y < spikes[i].y + spikes[i].h &&
+      player.y + player.size > spikes[i].y
+    ) {
+      reset();
+    }
+  }
+
+  spikes = spikes.filter(s => s.x > -50);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Ground
+  ctx.fillStyle = "#222";
+  ctx.fillRect(0, 195, canvas.width, 55);
+
+  // Player
+  ctx.fillStyle = "#00ffff";
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+
+  // Spikes
+  ctx.fillStyle = "red";
+  for (let s of spikes) {
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y + s.h);
+    ctx.lineTo(s.x + s.w / 2, s.y);
+    ctx.lineTo(s.x + s.w, s.y + s.h);
+    ctx.fill();
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
